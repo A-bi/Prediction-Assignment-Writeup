@@ -1,0 +1,83 @@
+---
+title: "Weight Lifting Exercise Prediction"
+author: "A"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+library(caret)
+library(rpart)
+library(rpart.plot)
+library(randomForest)
+library(ggplot2)
+library(knitr)
+library(dplyr)
+set.seed(1234)
+```
+
+## Executive Summary
+
+In this report, we build a predictive model to classify the manner in which weight lifting exercises are performed. Using accelerometer data from various body locations, we preprocess, explore, and model the data using random forests. We evaluate performance with cross-validation and report the final predictions for the 20 quiz test cases.
+
+## Data Loading
+
+```{r load-data}
+train_url <- "https://d396qusza40orc.cloudfront.net/predmachlearn/pml-training.csv"
+test_url <- "https://d396qusza40orc.cloudfront.net/predmachlearn/pml-testing.csv"
+
+training <- read.csv(url(train_url), na.strings = c("NA", ""))
+testing <- read.csv(url(test_url), na.strings = c("NA", ""))
+```
+
+## Data Cleaning
+
+```{r clean-data}
+training <- training[, colSums(is.na(training)) == 0]
+training <- training[, -c(1:7)]
+testing <- testing[, names(testing) %in% names(training)]
+```
+
+## Data Partitioning
+
+```{r partition}
+inTrain <- createDataPartition(training$classe, p = 0.7, list = FALSE)
+trainData <- training[inTrain, ]
+testData <- training[-inTrain, ]
+```
+
+## Exploratory Analysis
+
+```{r exploration, fig.height=4, fig.width=6}
+qplot(trainData$roll_belt, trainData$yaw_belt, color = trainData$classe, main = "Roll vs Yaw (Belt)")
+```
+
+## Model Training
+
+```{r model-training}
+modelFit <- train(classe ~ ., data = trainData, method = "rf", trControl = trainControl(method = "cv", number = 5))
+modelFit
+```
+
+## Model Evaluation
+
+```{r evaluation}
+predictions <- predict(modelFit, newdata = testData)
+confusionMatrix(predictions, testData$classe)
+```
+
+## Residual Plot (Error Analysis)
+
+```{r residual-plot, fig.height=4, fig.width=6}
+plot(predictions, col = as.numeric(testData$classe), main = "Predicted vs True Classes", xlab = "Prediction", ylab = "True")
+```
+
+## Final Predictions for Quiz
+
+```{r final-predictions}
+final_predictions <- predict(modelFit, newdata = testing)
+kable(data.frame(Problem = 1:20, Prediction = final_predictions), caption = "Predictions for Quiz Submission")
+```
+
+## Conclusion
+
+We trained a random forest model that achieved strong accuracy in classifying movement types. Our cross-validated model performed robustly and we applied it to the 20 test cases with final predictions listed above. This pipeline supports reproducibility and can be extended to similar wearable sensor classification problems.

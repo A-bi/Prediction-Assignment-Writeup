@@ -1,0 +1,55 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Prediction of Exercise Execution Style</title>
+</head>
+<body>
+<h1>Prediction of Exercise Execution Style</h1>
+<p><strong>Author:</strong> A-Bi<br>
+<strong>Date:</strong> 2025-08-03</p>
+
+<h2>Introduction</h2>
+<p>This project aims to predict the execution style of an exercise (variable <code>classe</code>) using accelerometer data collected from the belt, forearm, arm, and dumbbell of 6 participants. The data comes from the Weight Lifting Exercise Dataset.</p>
+
+<h2>Load and Clean Data</h2>
+<pre><code>training <- read.csv("https://d396qusza40orc.cloudfront.net/predmachlearn/pml-training.csv", na.strings = c("NA", "", "#DIV/0!"))
+testing  <- read.csv("https://d396qusza40orc.cloudfront.net/predmachlearn/pml-testing.csv", na.strings = c("NA", "", "#DIV/0!"))</code></pre>
+
+<h3>Clean the Data</h3>
+<pre><code># Remove columns with too many NA values
+training <- training[, colSums(is.na(training)) == 0]
+# Remove irrelevant columns
+training <- training[, -c(1:7)]
+testing  <- testing[, colnames(testing) %in% colnames(training)]</code></pre>
+
+<h2>Data Partitioning</h2>
+<pre><code>set.seed(1234)
+inTrain <- createDataPartition(training$classe, p = 0.7, list = FALSE)
+trainSet <- training[inTrain, ]
+testSet  <- training[-inTrain, ]</code></pre>
+
+<h2>Model Training: Random Forest</h2>
+<pre><code>control <- trainControl(method = "cv", number = 5)
+model_rf <- train(classe ~ ., data = trainSet, method = "rf", trControl = control)</code></pre>
+
+<h2>Evaluation</h2>
+<pre><code>pred_rf <- predict(model_rf, newdata = testSet)
+conf_matrix <- confusionMatrix(pred_rf, testSet$classe)
+conf_matrix</code></pre>
+
+<pre><code>oos_error <- 1 - postResample(pred_rf, testSet$classe)[1]
+oos_error</code></pre>
+
+<h2>Final Predictions on Test Set</h2>
+<pre><code>final_predictions <- predict(model_rf, newdata = testing)
+final_predictions</code></pre>
+
+<h2>Conclusion</h2>
+<p>The Random Forest model achieved high accuracy with a low estimated out-of-sample error. This makes it a suitable choice for predicting the manner of exercise execution. Cross-validation ensured that the model generalizes well to unseen data.</p>
+
+<p><strong>Note:</strong> Final predictions were submitted as a vector of 20 class labels.</p>
+
+</body>
+</html>
